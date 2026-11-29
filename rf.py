@@ -232,3 +232,4 @@ def historial_conductor(conductor_id: int, orden: str = "fecha"):
         })
     return salida
 
+
