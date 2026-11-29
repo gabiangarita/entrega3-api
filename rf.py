@@ -33,7 +33,7 @@ def recorrido_compartido(recorrido_id: int, conductor_id: int = None, pasajero_i
 @router.get("/pasajeros/{pasajero_id}/recorridos-sin-resena")
 def recorridos_sin_resena(pasajero_id: int):
     """Recorridos completados del pasajero que todavía no ha reseñado (para RF1)."""
-    ya = db["resenas"].distinct("recorrido_id", {"pasajero.id": pasajero_id})
+    ya = [r["recorrido_id"] for r in db["resenas"].find({"pasajero.id": pasajero_id}, {"recorrido_id": 1})]
     recorridos = db["recorridos"].find(
         {"pasajeros.id": pasajero_id, "estado": "completado", "_id": {"$nin": ya}},
         {"conductor": 1, "fecha": 1}
@@ -130,7 +130,10 @@ def resenas_publicas(conductor_id: int, orden: str = "fecha", pagina: int = 1, t
 @router.post("/resenas/{resena_id}/util")
 def marcar_util(resena_id: str):
     """Suma un voto de utilidad (sirve para ordenar por utilidad en RF4)."""
-    db["resenas"].update_one({"_id": a_object_id(resena_id)}, {"$inc": {"utilidad": 1}})
+    resena = db["resenas"].find_one({"_id": a_object_id(resena_id)}, {"utilidad": 1})
+    if not resena:
+        raise HTTPException(status_code=404, detail="Reseña no encontrada")
+    db["resenas"].update_one({"_id": resena["_id"]}, {"$set": {"utilidad": resena["utilidad"] + 1}})
     return {"mensaje": "Gracias por tu voto"}
 
 
@@ -228,3 +231,4 @@ def historial_conductor(conductor_id: int, orden: str = "fecha"):
             "fecha_eliminacion": r.get("eliminacion", {}).get("fecha")
         })
     return salida
+
