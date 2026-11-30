@@ -1,6 +1,6 @@
 # Wheels Alpes - Entrega 3 (NoSQL)
 
-ISIS1511 - Sistemas Transaccionales. Universidad de los Andes.
+BASES DE DATOS Universidad de los Andes.
 
 **Integrantes:** Esteban Castañeda, Gabriela Angarita, Daniel Martínez
 
