@@ -1,0 +1,97 @@
+=== RF2 (editar), RF3 (eliminar) y RF5 (historial) - Mis reseñas (página de pasajero) ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<p id="mensaje" style="color:green; font-weight:bold;"></p>
+<label>Id del pasajero</label> <input id="pasajero" type="number" value="101">
+<button type="button" class="t-Button" onclick="cargarHistorial()">Ver mis reseñas</button>
+<div id="editor" style="display:none; border:2px solid #0572ce; border-radius:8px; padding:12px; margin:12px 0;">
+  <strong>Editar reseña</strong>
+  <input id="edit-id" type="hidden"><br>
+  <select id="edit-calificacion">
+    <option value="5">5</option><option value="4">4</option><option value="3">3</option>
+    <option value="2">2</option><option value="1">1</option>
+  </select><br>
+  <textarea id="edit-comentario" rows="3" style="width:100%;"></textarea><br>
+  <button type="button" class="t-Button t-Button--hot" onclick="guardarEdicion()">Guardar cambios</button>
+  <button type="button" class="t-Button" onclick="document.getElementById('editor').style.display='none'">Cancelar</button>
+</div>
+<div id="historial"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+let misResenas = [];
+
+function cargarHistorial() {
+  const pasajero = document.getElementById('pasajero').value;
+  fetch(`${API_BASE}/pasajeros/${pasajero}/resenas`)
+    .then(res => res.json())
+    .then(data => {
+      misResenas = data;
+      const container = document.getElementById('historial');
+      if (data.length === 0) {
+        container.innerHTML = '<p>Aún no has escrito reseñas.</p>';
+        return;
+      }
+      container.innerHTML = data.map((r, i) => `
+        <div style="border:1px solid #ddd; border-radius:8px; padding:12px; margin-bottom:10px; ${r.estado === 'eliminada' ? 'opacity:0.6;' : ''}">
+          <strong>${r.conductor}</strong>
+          <span style="color:#888; margin-left:10px;">${new Date(r.fecha_creacion).toLocaleDateString('es-CO')}</span>
+          <span style="color:#e8a400; margin-left:10px;">★ ${r.calificacion}</span>
+          <span style="margin-left:10px;"><b>Estado:</b> ${r.estado}${r.eliminada_por ? ' por el ' + r.eliminada_por : ''}</span>
+          <p style="margin-top:6px;">${r.comentario}</p>
+          <p><b>Respuesta del conductor:</b> ${r.tiene_respuesta ? r.respuesta : 'Sin respuesta'}</p>
+          ${r.estado !== 'eliminada' ? `
+            <button type="button" class="t-Button" onclick="editar(${i})">Editar</button>
+            <button type="button" class="t-Button t-Button--danger" onclick="eliminar('${r._id}')">Eliminar</button>` : ''}
+        </div>`).join('');
+    });
+}
+
+function editar(i) {
+  const r = misResenas[i];
+  document.getElementById('edit-id').value = r._id;
+  document.getElementById('edit-calificacion').value = r.calificacion;
+  document.getElementById('edit-comentario').value = r.comentario;
+  document.getElementById('editor').style.display = 'block';
+}
+
+function guardarEdicion() {
+  const id = document.getElementById('edit-id').value;
+  fetch(`${API_BASE}/resenas/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      pasajero_id: parseInt(document.getElementById('pasajero').value),
+      calificacion: parseInt(document.getElementById('edit-calificacion').value),
+      comentario: document.getElementById('edit-comentario').value
+    })
+  })
+    .then(res => res.json())
+    .then(data => {
+        if (data.detail) {                       // la API devolvió un error de regla de negocio
+          apex.message.showErrors([{ message: data.detail }]);
+          return;
+        }
+      document.getElementById('editor').style.display = 'none';
+      document.getElementById('mensaje').textContent = 'Reseña actualizada';
+      cargarHistorial();
+    });
+}
+
+function eliminar(id) {
+  const pasajero = document.getElementById('pasajero').value;
+  fetch(`${API_BASE}/resenas/${id}?pasajero_id=${pasajero}`, { method: 'DELETE' })
+    .then(res => res.json())
+    .then(data => {
+        if (data.detail) {                       // la API devolvió un error de regla de negocio
+          apex.message.showErrors([{ message: data.detail }]);
+          return;
+        }
+      document.getElementById('mensaje').textContent = 'Reseña eliminada';
+      cargarHistorial();
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+cargarHistorial();

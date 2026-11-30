@@ -1,0 +1,47 @@
+=== RFC2 - Evolución mensual de la reputación de un conductor ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<label>Id del conductor</label> <input id="conductor" type="number" value="7">
+<label>Año</label> <input id="anio" type="number" value="2025">
+<button type="button" class="t-Button t-Button--hot" onclick="consultar()">Consultar</button>
+<div id="tendencia" style="margin-top:12px; font-weight:bold;"></div>
+<div id="resultado" style="margin-top:12px"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+const MESES = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+
+function consultar() {
+  const conductor = document.getElementById('conductor').value;
+  const anio = document.getElementById('anio').value;
+  fetch(`${API_BASE}/consultas/evolucion/${conductor}?anio=${anio}`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById('resultado');
+      const tendencia = document.getElementById('tendencia');
+      if (data.length === 0) {
+        tendencia.textContent = '';
+        container.innerHTML = '<p>Este conductor no tiene reseñas en ese año.</p>';
+        return;
+      }
+      // Tendencia: compara el primer y el último mes con datos
+      const diferencia = data[data.length - 1].promedio - data[0].promedio;
+      if (diferencia > 0) tendencia.textContent = `Tendencia positiva 📈 (+${diferencia.toFixed(2)})`;
+      else if (diferencia < 0) tendencia.textContent = `Tendencia negativa 📉 (${diferencia.toFixed(2)})`;
+      else tendencia.textContent = 'Tendencia estable';
+      // Una barra por mes (el ancho depende del promedio, máximo 5)
+      container.innerHTML = data.map(m => `
+        <div style="display:flex; align-items:center; margin-bottom:6px;">
+          <span style="width:50px;">${MESES[m.mes - 1]}</span>
+          <div style="background:#0572ce; height:20px; width:${m.promedio * 14}%;"></div>
+          <span style="margin-left:8px;">★ ${m.promedio} (${m.total_resenas} reseñas)</span>
+        </div>`).join('');
+    })
+    .catch(() => {
+      document.getElementById('resultado').innerHTML = '<p style="color:red;">Error cargando la consulta.</p>';
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+consultar();

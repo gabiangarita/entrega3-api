@@ -1,0 +1,87 @@
+=== RF7 (responder), RF8 (eliminar) y RF9 (historial) - Reseñas recibidas (página de conductor) ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<p id="mensaje" style="color:green; font-weight:bold;"></p>
+<label>Id del conductor</label> <input id="conductor" type="number" value="4">
+<label>Ordenar por</label>
+<select id="orden">
+  <option value="fecha">Fecha</option>
+  <option value="calificacion">Calificación</option>
+</select>
+<button type="button" class="t-Button" onclick="cargarRecibidas()">Ver reseñas</button>
+<div id="recibidas" style="margin-top:12px;"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function cargarRecibidas() {
+  const conductor = document.getElementById('conductor').value;
+  const orden = document.getElementById('orden').value;
+  fetch(`${API_BASE}/conductores/${conductor}/resenas-recibidas?orden=${orden}`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById('recibidas');
+      if (data.length === 0) {
+        container.innerHTML = '<p>Aún no tienes reseñas.</p>';
+        return;
+      }
+      container.innerHTML = data.map(r => `
+        <div style="border:1px solid #ddd; border-radius:8px; padding:12px; margin-bottom:10px; ${r.estado === 'eliminada' ? 'opacity:0.6;' : ''}">
+          <strong>${r.pasajero}</strong>
+          <span style="color:#888; margin-left:10px;">${new Date(r.fecha_creacion).toLocaleDateString('es-CO')}</span>
+          <span style="color:#e8a400; margin-left:10px;">★ ${r.calificacion}</span>
+          <span style="margin-left:10px;"><b>Estado:</b> ${r.estado}</span>
+          <span style="margin-left:10px;"><b>${r.respondida ? 'Respondida' : 'Sin responder'}</b></span>
+          ${r.fecha_eliminacion ? `<span style="margin-left:10px;">Eliminada el ${new Date(r.fecha_eliminacion).toLocaleString('es-CO')}</span>` : ''}
+          <p style="margin-top:6px;">${r.comentario}</p>
+          ${r.estado !== 'eliminada' ? `
+            <textarea id="resp-${r._id}" rows="2" style="width:100%;" placeholder="Escribe tu respuesta pública">${r.respuesta || ''}</textarea>
+            <button type="button" class="t-Button t-Button--hot" onclick="responder('${r._id}')">${r.respondida ? 'Editar respuesta' : 'Responder'}</button>
+            <button type="button" class="t-Button t-Button--danger" onclick="eliminar('${r._id}')">Eliminar (viola políticas)</button>`
+          : (r.respuesta ? `<p><b>Tu respuesta:</b> ${r.respuesta}</p>` : '')}
+        </div>`).join('');
+    });
+}
+
+function responder(id) {
+  fetch(`${API_BASE}/resenas/${id}/respuesta`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      conductor_id: parseInt(document.getElementById('conductor').value),
+      texto: document.getElementById('resp-' + id).value
+    })
+  })
+    .then(res => res.json())
+    .then(data => {
+        if (data.detail) {                       // la API devolvió un error de regla de negocio
+          apex.message.showErrors([{ message: data.detail }]);
+          return;
+        }
+      document.getElementById('mensaje').textContent = 'Respuesta guardada';
+      cargarRecibidas();
+    });
+}
+
+function eliminar(id) {
+  fetch(`${API_BASE}/resenas/${id}/eliminar-conductor`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      conductor_id: parseInt(document.getElementById('conductor').value),
+      motivo: 'Viola las políticas de convivencia digital'
+    })
+  })
+    .then(res => res.json())
+    .then(data => {
+        if (data.detail) {                       // la API devolvió un error de regla de negocio
+          apex.message.showErrors([{ message: data.detail }]);
+          return;
+        }
+      document.getElementById('mensaje').textContent = 'Reseña eliminada';
+      cargarRecibidas();
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+cargarRecibidas();

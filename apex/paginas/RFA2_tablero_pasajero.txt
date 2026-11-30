@@ -1,0 +1,39 @@
+=== RFA2 - Tablero de reputación del pasajero ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<label>Id del pasajero</label> <input id="pasajero" type="number" value="120">
+<label>Desde</label> <input id="desde" type="date" value="2025-01-01">
+<label>Hasta</label> <input id="hasta" type="date" value="2026-12-31">
+<button type="button" class="t-Button t-Button--hot" onclick="consultar()">Actualizar</button>
+<div id="indicadores" style="display:flex; gap:12px; flex-wrap:wrap; margin:12px 0;"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function tarjeta(titulo, valor) {
+  return `<div style="flex:1; min-width:160px; border:1px solid #ddd; border-radius:8px; padding:12px; text-align:center;">
+            <div style="color:#888;">${titulo}</div>
+            <div style="font-size:2em; font-weight:bold;">${valor}</div>
+          </div>`;
+}
+
+function consultar() {
+  const pasajero = document.getElementById('pasajero').value;
+  const desde = document.getElementById('desde').value;
+  const hasta = document.getElementById('hasta').value;
+  fetch(`${API_BASE}/analitica/pasajero/${pasajero}?desde=${desde}&hasta=${hasta}`)
+    .then(res => res.json())
+    .then(d => {
+      document.getElementById('indicadores').innerHTML =
+        tarjeta('Reseñas escritas', d.total_resenas_escritas) +
+        tarjeta('Promedio que ha otorgado', `★ ${d.promedio_otorgado}`) +
+        tarjeta('Reseñas con respuesta', d.resenas_con_respuesta) +
+        tarjeta('Promedio recibido de conductores', `★ ${d.promedio_recibido}`);
+    })
+    .catch(() => {
+      document.getElementById('indicadores').innerHTML = '<p style="color:red;">Error cargando el tablero.</p>';
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+consultar();

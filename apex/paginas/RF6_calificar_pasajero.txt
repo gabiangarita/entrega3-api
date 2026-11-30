@@ -1,0 +1,89 @@
+=== RF6 - Calificar pasajero (página de conductor) + perfil público del pasajero ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<p id="mensaje" style="color:green; font-weight:bold;"></p>
+<label>Id del conductor</label> <input id="conductor" type="number" value="4">
+<button type="button" class="t-Button" onclick="cargarPendientes()">Ver pasajeros por calificar</button>
+<hr>
+<label>Recorrido y pasajero</label><br>
+<select id="pendiente" style="min-width:350px;"></select><br><br>
+<label>Calificación</label><br>
+<select id="calificacion">
+  <option value="5">5</option><option value="4">4</option><option value="3">3</option>
+  <option value="2">2</option><option value="1">1</option>
+</select><br><br>
+<label>Comentario breve (opcional)</label><br>
+<input id="comentario" type="text" maxlength="300" style="width:100%;"><br><br>
+<button type="button" class="t-Button t-Button--hot" onclick="calificar()">Registrar calificación</button>
+<hr>
+<h3>Perfil público del pasajero</h3>
+<label>Id del pasajero</label> <input id="pasajero" type="number" value="101">
+<button type="button" class="t-Button" onclick="verPerfil()">Ver perfil</button>
+<div id="perfil"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function cargarPendientes() {
+  const conductor = document.getElementById('conductor').value;
+  fetch(`${API_BASE}/conductores/${conductor}/pasajeros-sin-calificar`)
+    .then(res => res.json())
+    .then(data => {
+      const lista = document.getElementById('pendiente');
+      if (data.length === 0) {
+        lista.innerHTML = '<option value="">No tienes pasajeros pendientes</option>';
+        return;
+      }
+      lista.innerHTML = data.map(p => `
+        <option value="${p.recorrido_id}|${p.pasajero_id}">Recorrido ${p.recorrido_id} - ${p.pasajero} - ${new Date(p.fecha).toLocaleDateString('es-CO')}</option>`).join('');
+    });
+}
+
+function calificar() {
+  const pendiente = document.getElementById('pendiente').value;
+  if (!pendiente) return;
+  const recorrido = pendiente.split('|')[0];
+  const pasajero = pendiente.split('|')[1];
+  fetch(`${API_BASE}/calificaciones-pasajeros`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      recorrido_id: parseInt(recorrido),
+      conductor_id: parseInt(document.getElementById('conductor').value),
+      pasajero_id: parseInt(pasajero),
+      calificacion: parseInt(document.getElementById('calificacion').value),
+      comentario: document.getElementById('comentario').value
+    })
+  })
+    .then(res => res.json())
+    .then(data => {
+        if (data.detail) {                       // la API devolvió un error de regla de negocio
+          apex.message.showErrors([{ message: data.detail }]);
+          return;
+        }
+      document.getElementById('mensaje').textContent = 'Calificación registrada';
+      document.getElementById('pasajero').value = pasajero;
+      document.getElementById('comentario').value = '';
+      cargarPendientes();
+      verPerfil();
+    });
+}
+
+function verPerfil() {
+  const pasajero = document.getElementById('pasajero').value;
+  fetch(`${API_BASE}/pasajeros/${pasajero}/calificaciones`)
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('perfil').innerHTML =
+        `<p>Promedio: <b>${data.promedio ? '★ ' + data.promedio : 'sin calificaciones'}</b> (${data.total} calificaciones)</p>` +
+        data.calificaciones.map(c => `
+          <div style="border-bottom:1px solid #eee; padding:6px 0;">
+            <span style="color:#e8a400;">★ ${c.calificacion}</span> - ${c.conductor.nombre} - ${new Date(c.fecha_creacion).toLocaleDateString('es-CO')}
+            ${c.comentario ? '<br>' + c.comentario : ''}
+          </div>`).join('');
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+cargarPendientes();
+verPerfil();

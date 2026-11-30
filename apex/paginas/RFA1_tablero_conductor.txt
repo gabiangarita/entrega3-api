@@ -1,0 +1,52 @@
+=== RFA1 - Tablero de reputación del conductor ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<label>Id del conductor</label> <input id="conductor" type="number" value="5">
+<label>Desde</label> <input id="desde" type="date" value="2025-01-01">
+<label>Hasta</label> <input id="hasta" type="date" value="2026-12-31">
+<button type="button" class="t-Button t-Button--hot" onclick="consultar()">Actualizar</button>
+<div id="indicadores" style="display:flex; gap:12px; flex-wrap:wrap; margin:12px 0;"></div>
+<h3>Evolución de la calificación promedio</h3>
+<div id="evolucion"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function tarjeta(titulo, valor) {
+  return `<div style="flex:1; min-width:160px; border:1px solid #ddd; border-radius:8px; padding:12px; text-align:center;">
+            <div style="color:#888;">${titulo}</div>
+            <div style="font-size:2em; font-weight:bold;">${valor}</div>
+          </div>`;
+}
+
+function consultar() {
+  const conductor = document.getElementById('conductor').value;
+  const desde = document.getElementById('desde').value;
+  const hasta = document.getElementById('hasta').value;
+  fetch(`${API_BASE}/analitica/conductor/${conductor}?desde=${desde}&hasta=${hasta}`)
+    .then(res => res.json())
+    .then(d => {
+      document.getElementById('indicadores').innerHTML =
+        tarjeta('Calificación promedio', `★ ${d.calificacion_promedio}`) +
+        tarjeta('Total reseñas recibidas', d.total_resenas) +
+        tarjeta('% respondidas', `${d.porcentaje_respondidas} %`) +
+        tarjeta('Reseñas eliminadas', d.resenas_eliminadas);
+      const evolucion = document.getElementById('evolucion');
+      if (d.evolucion.length === 0) {
+        evolucion.innerHTML = '<p>Sin reseñas en este rango de fechas.</p>';
+        return;
+      }
+      evolucion.innerHTML = d.evolucion.map(m => `
+        <div style="display:flex; align-items:center; margin-bottom:6px;">
+          <span style="width:80px;">${m.mes}</span>
+          <div style="background:#0572ce; height:20px; width:${m.promedio * 14}%;"></div>
+          <span style="margin-left:8px;">★ ${m.promedio}</span>
+        </div>`).join('');
+    })
+    .catch(() => {
+      document.getElementById('indicadores').innerHTML = '<p style="color:red;">Error cargando el tablero.</p>';
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+consultar();

@@ -1,0 +1,72 @@
+=== RF1 - Crear reseña (página de pasajero) ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<p id="mensaje" style="color:green; font-weight:bold;"></p>
+<label>Id del pasajero</label> <input id="pasajero" type="number" value="101">
+<button type="button" class="t-Button" onclick="cargarRecorridos()">Ver mis recorridos</button>
+<hr>
+<label>Recorrido completado sin reseña</label><br>
+<select id="recorrido" style="min-width:350px;"></select><br><br>
+<label>Calificación</label><br>
+<select id="calificacion">
+  <option value="5">★★★★★ (5)</option>
+  <option value="4">★★★★ (4)</option>
+  <option value="3">★★★ (3)</option>
+  <option value="2">★★ (2)</option>
+  <option value="1">★ (1)</option>
+</select><br><br>
+<label>Comentario</label><br>
+<textarea id="comentario" rows="4" style="width:100%;"></textarea><br><br>
+<button type="button" class="t-Button t-Button--hot" onclick="crearResena()">Publicar reseña</button>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function cargarRecorridos() {
+  const pasajero = document.getElementById('pasajero').value;
+  fetch(`${API_BASE}/pasajeros/${pasajero}/recorridos-sin-resena`)
+    .then(res => res.json())
+    .then(data => {
+      const lista = document.getElementById('recorrido');
+      if (data.length === 0) {
+        lista.innerHTML = '<option value="">No tienes recorridos pendientes por reseñar</option>';
+        return;
+      }
+      lista.innerHTML = data.map(r => `
+        <option value="${r.recorrido_id}">Recorrido ${r.recorrido_id} - ${r.conductor} - ${new Date(r.fecha).toLocaleDateString('es-CO')}</option>`).join('');
+    });
+}
+
+function crearResena() {
+  const recorrido = document.getElementById('recorrido').value;
+  const comentario = document.getElementById('comentario').value;
+  if (!recorrido) return;
+  if (!comentario.trim()) {
+    apex.message.showErrors([{ message: 'El comentario no puede estar vacío.' }]);
+    return;
+  }
+  fetch(`${API_BASE}/resenas`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      recorrido_id: parseInt(recorrido),
+      pasajero_id: parseInt(document.getElementById('pasajero').value),
+      calificacion: parseInt(document.getElementById('calificacion').value),
+      comentario: comentario
+    })
+  })
+    .then(res => res.json())
+    .then(data => {
+        if (data.detail) {                       // la API devolvió un error de regla de negocio
+          apex.message.showErrors([{ message: data.detail }]);
+          return;
+        }
+      document.getElementById('mensaje').textContent = 'Reseña publicada';
+      document.getElementById('comentario').value = '';
+      cargarRecorridos();
+    })
+    .catch(() => apex.message.showErrors([{ message: 'Error enviando la reseña.' }]));
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+cargarRecorridos();

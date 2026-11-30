@@ -1,0 +1,56 @@
+=== RFC3 - Perfil comparativo de conductores por universidad ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<label>Universidad</label>
+<select id="universidad">
+  <option>Universidad de los Andes</option>
+  <option>Pontificia Universidad Javeriana</option>
+  <option>Universidad del Rosario</option>
+  <option>Universidad Nacional</option>
+</select>
+<button type="button" class="t-Button t-Button--hot" onclick="consultar()">Consultar</button>
+<div id="resultado" style="margin-top:12px"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function consultar() {
+  const universidad = document.getElementById('universidad').value;
+  fetch(`${API_BASE}/consultas/universidad?universidad=${universidad}`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById('resultado');
+      if (data.length === 0) {
+        container.innerHTML = '<p>Esta universidad no tiene conductores activos.</p>';
+        return;
+      }
+      container.innerHTML = `
+        <table style="width:100%; border-collapse:collapse;">
+          <tr style="background:#f0f0f0;">
+            <th style="padding:8px; text-align:left;">Conductor</th>
+            <th style="padding:8px; text-align:left;">Zona</th>
+            <th style="padding:8px; text-align:left;">Calificación promedio</th>
+            <th style="padding:8px; text-align:left;">Total reseñas</th>
+            <th style="padding:8px; text-align:left;">% con respuesta</th>
+            <th style="padding:8px; text-align:left;">Promedio de la zona</th>
+            <th style="padding:8px; text-align:left;">Frente al promedio zonal</th>
+          </tr>
+          ${data.map(c => `
+            <tr style="border-bottom:1px solid #ddd; ${c.debajo_promedio_zonal ? 'background:#fdecea;' : ''}">
+              <td style="padding:8px;">${c.nombre}</td>
+              <td style="padding:8px;">${c.zona_tarifaria}</td>
+              <td style="padding:8px;">★ ${c.promedio}</td>
+              <td style="padding:8px;">${c.total_resenas}</td>
+              <td style="padding:8px;">${c.porcentaje_con_respuesta} %</td>
+              <td style="padding:8px;">★ ${c.promedio_zonal}</td>
+              <td style="padding:8px;">${c.debajo_promedio_zonal ? '⚠️ Por debajo' : '✅ Igual o por encima'}</td>
+            </tr>`).join('')}
+        </table>`;
+    })
+    .catch(() => {
+      document.getElementById('resultado').innerHTML = '<p style="color:red;">Error cargando la consulta.</p>';
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+consultar();

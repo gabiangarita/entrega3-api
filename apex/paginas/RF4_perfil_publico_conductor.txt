@@ -1,0 +1,55 @@
+=== RF4 - Reseñas públicas de un conductor (página PÚBLICA, sin login). En la página: Security -> Authentication = Page Is Public ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<p id="mensaje" style="color:green; font-weight:bold;"></p>
+<label>Id del conductor</label> <input id="conductor" type="number" value="4">
+<label>Ordenar por</label>
+<select id="orden">
+  <option value="fecha">Fecha</option>
+  <option value="utilidad">Utilidad</option>
+</select>
+<button type="button" class="t-Button" onclick="irPagina(1)">Buscar</button>
+<div id="resumen" style="margin:10px 0;"></div>
+<div id="resenas"></div>
+<div id="paginacion" style="text-align:center;"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+let paginaActual = 1;
+
+function irPagina(pagina) {
+  paginaActual = pagina;
+  const conductor = document.getElementById('conductor').value;
+  const orden = document.getElementById('orden').value;
+  fetch(`${API_BASE}/conductores/${conductor}/resenas?orden=${orden}&pagina=${pagina}&tamano=5`)
+    .then(res => res.json())
+    .then(data => {
+      document.getElementById('resumen').innerHTML = `<b>${data.total}</b> reseñas publicadas`;
+      document.getElementById('resenas').innerHTML = data.resenas.length === 0
+        ? '<p>Este conductor aún no tiene reseñas.</p>'
+        : data.resenas.map(r => `
+          <div style="border:1px solid #ddd; border-radius:8px; padding:12px; margin-bottom:10px;">
+            <strong>${r.pasajero.nombre}</strong>
+            <span style="color:#888; margin-left:10px;">${new Date(r.fecha_creacion).toLocaleDateString('es-CO')}</span>
+            <span style="color:#e8a400; margin-left:10px;">★ ${r.calificacion}</span>
+            ${r.estado === 'destacada' ? '<span style="margin-left:10px;"><b>Destacada</b></span>' : ''}
+            <p style="margin-top:6px;">${r.comentario}</p>
+            ${r.respuesta ? `<div style="background:#f3f7fb; padding:8px; border-left:3px solid #0572ce;"><b>Respuesta del conductor:</b> ${r.respuesta.texto}</div>` : ''}
+            <button type="button" class="t-Button" onclick="marcarUtil('${r._id}')">👍 Útil (${r.utilidad})</button>
+          </div>`).join('');
+      document.getElementById('paginacion').innerHTML = `
+        <button type="button" class="t-Button" ${pagina <= 1 ? 'disabled' : ''} onclick="irPagina(${pagina - 1})">Anterior</button>
+        Página ${data.pagina} de ${data.paginas}
+        <button type="button" class="t-Button" ${pagina >= data.paginas ? 'disabled' : ''} onclick="irPagina(${pagina + 1})">Siguiente</button>`;
+    });
+}
+
+function marcarUtil(id) {
+  fetch(`${API_BASE}/resenas/${id}/util`, { method: 'POST' })
+    .then(res => res.json())
+    .then(() => irPagina(paginaActual));
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+irPagina(1);

@@ -1,0 +1,59 @@
+=== RFC1 - Top 10 conductores por calificación ===
+
+--- 1) HTML (región Static Content -> Source -> HTML Code) ---
+<label>Desde</label> <input id="desde" type="date" value="2026-01-01">
+<label>Hasta</label> <input id="hasta" type="date" value="2026-12-31">
+<label>Zona tarifaria</label>
+<select id="zona">
+  <option value="">Todas</option>
+  <option>Zona Norte</option>
+  <option>Zona Centro</option>
+  <option>Zona Occidente</option>
+  <option>Zona Sur</option>
+</select>
+<button type="button" class="t-Button t-Button--hot" onclick="consultar()">Consultar</button>
+<div id="resultado" style="margin-top:12px"></div>
+
+--- 2) JavaScript -> Function and Global Variable Declaration ---
+const API_BASE = 'https://entrega3-api.onrender.com'; // URL de la API en Render
+
+function consultar() {
+  const desde = document.getElementById('desde').value;
+  const hasta = document.getElementById('hasta').value;
+  const zona = document.getElementById('zona').value;
+  fetch(`${API_BASE}/consultas/top-conductores?desde=${desde}&hasta=${hasta}&zona=${zona}`)
+    .then(res => res.json())
+    .then(data => {
+      const container = document.getElementById('resultado');
+      if (data.length === 0) {
+        container.innerHTML = '<p>No hay datos para los filtros seleccionados.</p>';
+        return;
+      }
+      container.innerHTML = `
+        <table style="width:100%; border-collapse:collapse;">
+          <tr style="background:#f0f0f0;">
+            <th style="padding:8px; text-align:left;">#</th>
+            <th style="padding:8px; text-align:left;">Conductor</th>
+            <th style="padding:8px; text-align:left;">Zona</th>
+            <th style="padding:8px; text-align:left;">Calificación promedio</th>
+            <th style="padding:8px; text-align:left;">Total reseñas</th>
+            <th style="padding:8px; text-align:left;">Viajes completados</th>
+          </tr>
+          ${data.map((c, i) => `
+            <tr style="border-bottom:1px solid #ddd;">
+              <td style="padding:8px;">${i + 1}</td>
+              <td style="padding:8px;">${c.nombre}</td>
+              <td style="padding:8px;">${c.zona_tarifaria}</td>
+              <td style="padding:8px;">★ ${c.promedio}</td>
+              <td style="padding:8px;">${c.total_resenas}</td>
+              <td style="padding:8px;">${c.viajes_completados}</td>
+            </tr>`).join('')}
+        </table>`;
+    })
+    .catch(() => {
+      document.getElementById('resultado').innerHTML = '<p style="color:red;">Error cargando la consulta.</p>';
+    });
+}
+
+--- 3) JavaScript -> Execute when Page Loads ---
+consultar();
