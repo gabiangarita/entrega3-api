@@ -11,6 +11,15 @@ Módulo de reseñas y calificaciones de Wheels Alpes. Los datos están en MongoD
 - API: https://entrega3-api.onrender.com
 - Documentación de los endpoints: https://entrega3-api.onrender.com/docs
 
+## Acceso a la aplicación en APEX (para revisión)
+
+- **Aplicación:** Wheels Alpes (ID 114131, alias `WHEELS-ALPES`)
+- **Workspace:** `ECASTANEDAAORACLEBD`
+- **Usuario:** `ADMIN_WHEELS` (rol ADMIN: puede ver las páginas de administrador, conductor y pasajero)
+- **Contraseña:** se envía en el comentario de la entrega en Bloque Neón.
+
+Con el mismo usuario se puede entrar al App Builder para revisar las páginas y correr la aplicación con **Run Application**.
+
 ## Colecciones
 
 - `recorridos`: viajes, con el conductor como referencia extendida y los pasajeros embebidos.
