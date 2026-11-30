@@ -7,7 +7,7 @@ db.recorridos.deleteMany({});
 db.resenas.deleteMany({});
 db.calificaciones_pasajeros.deleteMany({});
 
-// Generador pseudoaleatorio con semilla: siempre produce los mismos datos
+
 let semilla = 2026;
 function azar() {
   semilla = (semilla * 1103515245 + 12345) % 2147483648;
@@ -26,7 +26,7 @@ const NOMBRES = ["Ana", "Carlos", "Valentina", "Santiago", "Laura", "Andrés", "
 const APELLIDOS = ["Gómez", "Rodríguez", "Martínez", "López", "García", "Pérez", "Suárez",
                    "Ramírez", "Torres", "Herrera", "Rojas", "Moreno", "Vargas", "Díaz"];
 
-// 20 conductores (ids 1-20) y 80 pasajeros (ids 101-180)
+
 const CONDUCTORES = [];
 for (let i = 1; i <= 20; i++) {
   CONDUCTORES.push({
@@ -87,7 +87,7 @@ for (let r = 1; r <= 600; r++) {
   });
   if (estado !== "completado") continue;
 
-  // Se dejan sin reseñar los 15 recorridos más recientes para poder probar RF1 y RF6 en APEX
+
   if (r > 585) continue;
 
   for (const p of pasajeros) {
@@ -120,7 +120,7 @@ for (let r = 1; r <= 600; r++) {
       }
       resenas.push(resena);
     }
-    // ~80% de las veces el conductor califica al pasajero
+
     if (azar() < 0.8) {
       const calificacion = {
         recorrido_id: NumberInt(r),
