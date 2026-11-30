@@ -15,10 +15,10 @@ Módulo de reseñas y calificaciones de Wheels Alpes. Los datos están en MongoD
 
 - **Aplicación:** Wheels Alpes (ID 114131, alias `WHEELS-ALPES`)
 - **Workspace:** `ECASTANEDAAORACLEBD`
-- **Usuario:** `ADMIN_WHEELS` (rol ADMIN: puede ver las páginas de administrador, conductor y pasajero)
+- **Usuario:** la cuenta de la monitora ya está creada en el workspace como Developer, con acceso a todas las aplicaciones y rol ADMIN dentro de la app, así que puede ver las páginas de administrador, conductor y pasajero.
 - **Contraseña:** se envía en el comentario de la entrega en Bloque Neón.
 
-Con el mismo usuario se puede entrar al App Builder para revisar las páginas y correr la aplicación con **Run Application**.
+Con la misma cuenta se puede entrar al App Builder para revisar las páginas y correr la aplicación con **Run Application**.
 
 ## Colecciones
 
