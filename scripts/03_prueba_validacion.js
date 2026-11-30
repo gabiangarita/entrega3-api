@@ -1,18 +1,13 @@
-// =============================================================
-// Wheels Alpes - Entrega 3
-// 03: Escenario de prueba 1 - inserciones que NO cumplen el esquema
-// de validación de la colección "resenas" (RF1 y RF2).
-// Cada caso debe fallar con "Document failed validation".
-// =============================================================
+
 
 db = db.getSiblingDB("wheels_alpes");
 
 function probar(nombre, accion) {
   try {
     accion();
-    print("❌ " + nombre + ": SE INSERTÓ (el esquema no lo detectó)");
+    print("x " + nombre + ": SE INSERTÓ (el esquema no lo detectó)");
   } catch (e) {
-    print("✅ " + nombre + ": rechazado -> " + e.message);
+    print("< " + nombre + ": rechazado -> " + e.message);
   }
 }
 
@@ -73,5 +68,5 @@ const valido = db.resenas.insertOne({
   calificacion: NumberInt(5), comentario: "Documento válido de control", fecha_creacion: new Date(),
   estado: "publicada", utilidad: NumberInt(0)
 });
-print("✅ Control: documento válido insertado con _id " + valido.insertedId);
+print("< Control: documento válido insertado con _id " + valido.insertedId);
 db.resenas.deleteOne({ _id: valido.insertedId });
