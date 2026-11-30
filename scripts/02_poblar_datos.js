@@ -1,14 +1,4 @@
-// =============================================================
-// Wheels Alpes - Entrega 3
-// 02: Población de datos de prueba (escenario de prueba 2)
-// Genera recorridos, reseñas y calificaciones suficientes para
-// probar RF1-RF9, RFC1-RFC3, RFA1 y RFA2.
-// Ejecutar DESPUÉS de 01_crear_colecciones.js
-//
-// IMPORTANTE: los ids de conductores, pasajeros y recorridos deben
-// coincidir con los de Oracle. Ajustar las listas CONDUCTORES y
-// PASAJEROS con los ids y nombres reales de la tabla de usuarios.
-// =============================================================
+
 
 db = db.getSiblingDB("wheels_alpes");
 
